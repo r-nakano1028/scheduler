@@ -1,5 +1,5 @@
 // オフラインで開くための仕組み（Service Worker）．tools/build_web.py が作る．
-const VERSION = "b62e78d5cd58";
+const VERSION = "4d55fe7cce26";
 const CACHE = "schedule-web-" + VERSION;
 const FILES = [
  "./",

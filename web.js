@@ -4,7 +4,7 @@
   "use strict";
   const CFG = Object.assign({ clientId: "", folderName: "スケジュール演算（Web版）" }, window.APP_CONFIG || {});
   const PY_FILES = ["schedule_app.py", "data_store.py", "schedule_gui.py", "web_bridge.py"];
-  const MUTATING = new Set(["/api/sheet/apply", "/api/row/save", "/api/row/delete", "/api/toggl/commit", "/api/pc/import"]);
+  const MUTATING = new Set(["/api/sheet/apply", "/api/row/save", "/api/row/delete", "/api/task/done", "/api/toggl/commit", "/api/pc/import"]);
   const FRESH = new Set(["/api/row/save", "/api/toggl/commit"]);   // 新しい ID を作りうる操作
   const SCOPE = "https://www.googleapis.com/auth/drive.file";
   const DRIVE = "https://www.googleapis.com/drive/v3";

@@ -98,9 +98,10 @@
   function allocTable(plan) {
     if (!plan.length) return '<p class="mMuted">配分はありません．</p>';
     const tot = plan.reduce((a, p) => a + p.hours, 0);
+    const ok = typeof markDone === "function";   // eslint-disable-line no-undef
     return '<div class="mAlloc">' + plan.map(p =>
       '<div class="mRow"><div class="mGrow"><div class="mPj">' + esc(p.project || p.pid || "") + "</div>" + esc(p.label) + "</div>" +
-      '<div class="mHours">' + h(p.hours) + "</div></div>").join("") +
+      '<div class="mHours">' + h(p.hours) + "</div>" + (ok && p.id ? '<button class="mDone" data-mdone="' + esc(p.id) + '">完了</button>' : "") + "</div>").join("") +
       '<div class="mRow mTotal"><div class="mGrow">合計</div><div class="mHours">' + h(tot) + "</div></div></div>";
   }
 
@@ -242,6 +243,8 @@
     const t = ev.target;
     const mode = t.closest("[data-mode]");
     if (mode) { dayMode = mode.dataset.mode; localStorage.setItem("mDayMode", dayMode); render(); return; }
+    const dn = t.closest("[data-mdone]");
+    if (dn) { markDone(dn.dataset.mdone, dn); return; }   // eslint-disable-line no-undef
     const e = t.closest("[data-e]");
     if (e) { showEvent(e.dataset.e); return; }
     const pick = t.closest("[data-pick]");

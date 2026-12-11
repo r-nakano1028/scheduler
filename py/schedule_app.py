@@ -1753,7 +1753,7 @@ main{display:flex;gap:0}
 .t-lecture{background:#dbeafe}.t-meeting{background:#fde68a}.t-holiday{background:#fecaca}
 .t-capacity_override{background:#e5e7eb}.t-trip,.t-travel{background:#d1fae5}.t-other{background:#ede9fe}
 .t-default{background:#fce7f3}.noaff{opacity:.55;border-left-style:dashed}
-table.pl{border-collapse:collapse;width:100%}.pj{font-size:11px;color:var(--accent);font-weight:600}.tid{font-size:11px;color:var(--muted)}
+table.pl{border-collapse:collapse;width:100%}button.done{font-size:11px;padding:1px 7px;border-color:#16a34a;color:#15803d}.pj{font-size:11px;color:var(--accent);font-weight:600}.tid{font-size:11px;color:var(--muted)}
 body.nodetail #detail{display:none}#detailBtn{margin-left:8px}table.pl td{border-top:1px solid var(--line);padding:3px 2px;vertical-align:top}
 </style></head><body>
 <header>
@@ -1768,6 +1768,7 @@ const DATA = __DATA__;
 const byDate = {}; DATA.days.forEach(d => byDate[d.date] = d);
 const WD = ["月","火","水","木","金","土","日"];
 let view = "week", cur = parseD(DATA.today);
+try{const k=JSON.parse(sessionStorage.getItem("calPos")||"null");if(k&&k.today===DATA.today){view=k.view;cur=parseD(k.cur);}}catch(e){}
 function parseD(s){const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);}
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function add(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
@@ -1829,6 +1830,7 @@ function render(){
     const e=ds[6];title=(m.getMonth()+1)+"/"+m.getDate()+" 〜 "+(e.getMonth()+1)+"/"+e.getDate();}
   else{v.innerHTML=monthView();title=cur.getFullYear()+"年"+(cur.getMonth()+1)+"月";}
   document.getElementById("title").textContent=title;
+  try{sessionStorage.setItem("calPos",JSON.stringify({today:DATA.today,view:view,cur:iso(cur)}));}catch(e){}
   const sc=document.getElementById("sc");if(sc)sc.scrollTop=DATA.dayStart*44;
   alignHead();
   showDay(iso(cur));}
@@ -1848,9 +1850,10 @@ function showDay(ds,eid){
     (e.notes?'<p style="white-space:pre-wrap;color:var(--muted)">'+esc(e.notes)+'</p>':"");}
   H+='<h3 style="margin-top:12px">予定（'+d.events.length+'件）</h3>';
   H+=d.events.length?d.events.map(x=>'<div class="chip '+cls(x)+'" data-e="'+esc(x.id)+'" data-d="'+ds+'">'+(x.t0==null?"終日 ":hm(x.t0)+"–"+hm(x.t1)+" ")+esc(x.name)+'</div>').join(""):'<div style="color:var(--muted)">なし</div>';
-  if(d.plan.length){H+='<h3 style="margin-top:12px">配分</h3><table class="pl">'+d.plan.map(p=>'<tr><td><div class="pj">'+esc(p.project||p.pid||"")+'</div>'+esc(p.label)+(p.id?' <span class="tid">'+esc(p.id)+'</span>':'')+'</td><td style="white-space:nowrap">'+h(p.hours)+'</td></tr>').join("")+'</table>';}
+  if(d.plan.length){const ok=canDone();H+='<h3 style="margin-top:12px">配分</h3><table class="pl">'+d.plan.map(p=>'<tr><td><div class="pj">'+esc(p.project||p.pid||"")+'</div>'+esc(p.label)+(p.id?' <span class="tid">'+esc(p.id)+'</span>':'')+'</td><td style="white-space:nowrap">'+h(p.hours)+'</td>'+(ok&&p.id?'<td><button class="done" data-done="'+esc(p.id)+'">完了</button></td>':'')+'</tr>').join("")+'</table>';}
   el.innerHTML=H;}
 
+function canDone(){try{return window.parent!==window&&typeof window.parent.markDone==="function";}catch(e){return false;}}
 function setDetail(open){document.body.classList.toggle("nodetail",!open);
   document.getElementById("detailBtn").textContent=open?"詳細欄を閉じる":"詳細欄を開く";
   try{localStorage.setItem("calDetail",open?"1":"0");}catch(e){}alignHead();}
@@ -1858,6 +1861,7 @@ document.getElementById("detailBtn").onclick=()=>setDetail(document.body.classLi
 try{if(localStorage.getItem("calDetail")==="0")setDetail(false);}catch(e){}
 
 document.addEventListener("click",ev=>{
+  const dn=ev.target.closest("[data-done]");if(dn){dn.disabled=true;window.parent.markDone(dn.dataset.done).then(ok=>{if(!ok)dn.disabled=false;});return;}
   const t=ev.target.closest("[data-e]");if(t){showDay(t.dataset.d,t.dataset.e);if(document.body.classList.contains("nodetail"))setDetail(true);ev.stopPropagation();return;}
   const c=ev.target.closest("[data-day]");if(c){cur=parseD(c.dataset.day);view="day";render();return;}
   const hd=ev.target.closest(".colhead");if(hd){cur=parseD(hd.dataset.d);view="day";render();}});

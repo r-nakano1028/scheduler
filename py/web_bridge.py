@@ -193,6 +193,8 @@ def _dispatch(path, body, raw, filename):
         return app.save_row(body.get("tab"), body.get("row", {}), body.get("original_id"))
     if path == "/api/row/delete":
         return app.delete_row(body.get("tab"), body.get("id"))
+    if path == "/api/task/done":
+        return app.task_done(body.get("ids", []), body.get("done", True), body.get("restore"))
     if path in ("/api/toggl/preview", "/api/toggl/commit"):
         return app.toggl(body.get("files", []), body.get("log_date"), body.get("answers", {}),
                          path.endswith("commit"))
@@ -223,4 +225,4 @@ def calendar():
     return app.last_calendar
 
 
-MUTATING = {"/api/sheet/apply", "/api/row/save", "/api/row/delete", "/api/toggl/commit", "/api/pc/import"}
+MUTATING = {"/api/sheet/apply", "/api/row/save", "/api/row/delete", "/api/task/done", "/api/toggl/commit", "/api/pc/import"}

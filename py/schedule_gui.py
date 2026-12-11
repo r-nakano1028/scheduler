@@ -263,6 +263,43 @@ class App:
         self.last_calendar = None
         return {"row": r}
 
+    def task_done(self, ids, done=True, restore=None):
+        """タスクを完了（done）にする．done=False なら restore に書いた前の状態（既定 active）に戻す．"""
+        self.auto_import()
+        _, rows = DS.read_tab(self.settings, "tasks")
+        by = {r.get("task_id"): r for r in rows}
+        out = []
+        for tid in ids or []:
+            r = by.get(tid)
+            if r is None:
+                raise ValueError(f"タスク {tid} が見つかりません．")
+            prev = r.get("status", "") or "active"
+            new = "done" if done else ((restore or {}).get(tid) or "active")
+            if new == "done" and prev == "done" and done:
+                pass
+            elif prev != new:
+                DS.save_row(self.settings, "tasks", {"status": new}, tid)
+            out.append({"id": tid, "name": r.get("task_name", "") or tid, "prev": prev, "status": new})
+        self.last_calendar = None
+        return {"tasks": out}
+
+    def open_tasks(self, pids, logged=()):
+        """プロジェクトの終わっていないタスク（Toggl 取り込みの後に終わったものを選ぶため）．"""
+        _, rows = DS.read_tab(self.settings, "tasks")
+        _, projects = DS.read_tab(self.settings, "projects")
+        names = {r.get("project_id"): r.get("project_name") or r.get("project_id") for r in projects}
+        logged = set(logged)
+        out = []
+        for r in rows:
+            pid = r.get("project_id", "")
+            if pid in pids and (r.get("status") or "active") not in ("done",):
+                out.append({"id": r.get("task_id"), "name": r.get("task_name") or r.get("task_id"), "pid": pid,
+                            "project": names.get(pid, pid), "deadline": r.get("deadline", ""),
+                            "logged": r.get("task_id") in logged})
+        order = {p: i for i, p in enumerate(pids)}
+        out.sort(key=lambda t: (order.get(t["pid"], 99), not t["logged"], t["deadline"] or "9999", t["id"]))
+        return out
+
     def delete_row(self, tab, rid):
         logp = A.log_path(self.settings)
         logs = A._read_log(logp)[1] if os.path.exists(logp) else []
@@ -308,7 +345,11 @@ class App:
             return {"need_date": str(ex)}
         if commit and res["rows"]:
             A.save_imported(logp, header, res["rows"])
+            self.last_calendar = None
+        pids = list(dict.fromkeys(r["project_id"] for r in res["rows"] if r.get("project_id")))
+        opens = self.open_tasks(pids, [r["task_id"] for r in res["rows"] if r.get("task_id")]) if commit else []
         return {
+            "open_tasks": opens,
             "committed": bool(commit),
             "rows": [{"log_id": r["log_id"], "date": r["date"], "project_id": r["project_id"],
                       "task_id": r["task_id"], "hours": float(r["actual_hours"]),
@@ -343,7 +384,12 @@ class App:
             f.write(cal)
         self.last_calendar = cal
         self.last_plan = text
-        return {"html": md_to_html(text), "saved": md, "synced": synced}
+        items = []
+        for it in (pl.plan.get(today) or {}).get("items", []):
+            pj = pl.projects.get(it["task"].pid)
+            items.append({"id": it["task"].id, "label": it["task"].name or it["task"].id,
+                          "project": (pj.name if pj and pj.name else it["task"].pid), "hours": it["hours"]})
+        return {"html": md_to_html(text), "saved": md, "synced": synced, "date": today.isoformat(), "items": items}
 
     def log_tail(self, n):
         _, tables, (logp, header, rows, _), _ = self.load()
@@ -437,6 +483,8 @@ def make_handler(app, token):
                         return self._json(app.save_row(body.get("tab"), body.get("row", {}), body.get("original_id")))
                     if u.path == "/api/row/delete":
                         return self._json(app.delete_row(body.get("tab"), body.get("id")))
+                    if u.path == "/api/task/done":
+                        return self._json(app.task_done(body.get("ids", []), body.get("done", True), body.get("restore")))
                     if u.path in ("/api/toggl/preview", "/api/toggl/commit"):
                         return self._json(app.toggl(body.get("files", []), body.get("log_date"),
                                                     body.get("answers", {}), u.path.endswith("commit")))
@@ -558,6 +606,13 @@ button:disabled{opacity:.5;cursor:default}
 main{flex:1;min-width:0;position:relative}
 .pane{position:absolute;inset:0;overflow:auto;padding:14px 18px;display:none}
 .pane.on{display:block}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));z-index:60;background:#1f2937;color:#fff;padding:9px 14px;border-radius:10px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.3);display:flex;gap:12px;align-items:center;max-width:92vw}
+#toast[hidden]{display:none}#toast button{font:inherit;background:none;border:1px solid #9ca3af;color:#fff;border-radius:6px;padding:3px 9px;cursor:pointer}
+button.done{font:inherit;font-size:12px;padding:2px 9px;border:1px solid #16a34a;color:#15803d;background:#fff;border-radius:6px;cursor:pointer;white-space:nowrap}
+button.done:hover{background:#dcfce7}
+#todayBox{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:12px;background:#f9fafb}
+#todayBox h2{margin:2px 0 6px!important;border:none!important}#todayBox table{width:100%}
+.ot label{display:flex;gap:8px;align-items:flex-start;margin:4px 0;color:inherit;font-size:13px}.ot .pj{font-weight:600;margin-top:10px}
 #pane-cal{padding:0}#pane-cal iframe{border:0;width:100%;height:100%}
 table.md,table.grid{border-collapse:collapse;font-size:13px;margin:6px 0}
 table.md td,table.md th,table.grid td,table.grid th{border:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top}
@@ -640,6 +695,7 @@ details{margin:4px 0}summary{cursor:pointer}
   </div>
   <div class="pane" id="pane-log"><div id="logOut"></div></div>
 </main></div>
+<div id="toast" hidden></div>
 <script>
 const T="__TOKEN__";let ST=null,FILES=[],NOTICE="";
 async function api(path,body,raw,headers){
@@ -676,11 +732,29 @@ function toggleAside(open){if(open===undefined)open=document.body.classList.cont
   document.body.classList.toggle("noaside",!open);asideBtn.classList.toggle("on",open);}
 async function runPlan(){runBtn.disabled=recalcBtn.disabled=true;status("計算中…");planMsg.innerHTML="";
   try{const j=await api("/api/plan",{date:date.value,capacity:cap.value,mood:mood.value,days:days.value});
-    plan.innerHTML=j.html;calFrame.src="/calendar?t="+T+"&v="+Date.now();
+    plan.innerHTML=todayHtml(j)+j.html;calFrame.src="/calendar?t="+T+"&v="+Date.now();
     planMsg.innerHTML='<div class="msg ok">計算しました'+(j.synced?'（シートから '+j.synced+' 行を作業ログに追記）':'')+'</div>';
     await loadState();}
   catch(e){planMsg.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';toggleAside(true);}
   runBtn.disabled=recalcBtn.disabled=false;status("");}
+// ---- タスクを完了にする（配分の横のボタン・取り込み後のチェック）
+function todayHtml(j){if(!j.items||!j.items.length)return"";
+  return'<div id="todayBox"><h2>'+esc(j.date)+' の配分</h2><table class="md">'+j.items.map(it=>'<tr><td><span class="small">'+esc(it.project)+'</span><br>'+esc(it.label)+' <span class="small">'+esc(it.id)+'</span></td><td style="white-space:nowrap">'+(Math.round(it.hours*100)/100)+'h</td><td><button class="done" onclick="markDone(\''+esc(it.id)+'\',this)">完了</button></td></tr>').join("")+'</table></div>';}
+let toastTimer=null;
+function toast(html,undo){const el=document.getElementById("toast");el.innerHTML='<span>'+html+'</span>'+(undo?'<button id="undoBtn">元に戻す</button>':'');el.hidden=false;
+  if(undo)document.getElementById("undoBtn").onclick=undo;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.hidden=true;},undo?9000:4000);}
+async function markDone(ids,btn){if(typeof ids==="string")ids=[ids];if(!ids.length)return false;if(btn)btn.disabled=true;
+  try{const j=await api("/api/task/done",{ids:ids,done:true});
+    const what=j.tasks.length===1?"「"+esc(j.tasks[0].name)+"」":j.tasks.length+" 件のタスク";
+    const restore={};j.tasks.forEach(t=>restore[t.id]=t.prev);
+    toast(what+"を完了にしました",async()=>{document.getElementById("toast").hidden=true;
+      try{await api("/api/task/done",{ids:j.tasks.map(t=>t.id),done:false,restore:restore});toast("元に戻しました");await afterDone();}catch(e){alert(e.message);}});
+    await afterDone();return true;}
+  catch(e){alert(e.message);if(btn)btn.disabled=false;return false;}}
+async function afterDone(){SPECS=null;await loadState();if(document.getElementById("pane-data").classList.contains("on"))await loadRows();await runPlan();}
+async function doneChecked(btn){const ids=[...document.querySelectorAll("#openTasks input:checked")].map(x=>x.value);
+  if(!ids.length){alert("終わったタスクにチェックを入れてください．");return;}
+  if(await markDone(ids,btn)){document.querySelectorAll("#openTasks input:checked").forEach(x=>{x.disabled=true;x.closest("label").style.opacity=.5;});btn.disabled=false;}}
 // ---- toggl
 drop.onclick=()=>csvFile.click();
 drop.ondragover=e=>{e.preventDefault();drop.classList.add("over");};
@@ -715,6 +789,10 @@ function renderImport(j,commit,keep){let H="";
   if(j.conflicts.length)H+='<h3>確認が必要な行（記録しない）</h3><ul class="plain">'+j.conflicts.map(x=>'<li>'+esc(x)+'：同じファイルの同じ作業が時間違いで記録済み</li>').join("")+'</ul>';
   if(j.skipped.length)H+='<h3>取り込まない行</h3><ul class="plain">'+j.skipped.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
   j.warnings.forEach(w=>H+='<div class="msg warn">'+esc(w)+'</div>');
+  if(commit&&j.open_tasks&&j.open_tasks.length){let last=null;H+='<h3>終わったタスクにチェック</h3><div class="small">今回記録したプロジェクトの，まだ終わっていないタスクです．</div><div class="ot" id="openTasks">';
+    j.open_tasks.forEach(t=>{if(t.pid!==last){H+='<div class="pj">'+esc(t.project)+'</div>';last=t.pid;}
+      H+='<label><input type="checkbox" value="'+esc(t.id)+'"><span>'+esc(t.name)+' <span class="small">'+esc(t.id)+(t.deadline?' ・ 期限 '+esc(t.deadline):'')+(t.logged?' ・ 今回の記録あり':'')+'</span></span></label>';});
+    H+='</div><button class="btn primary" onclick="doneChecked(this)">チェックしたタスクを完了にする</button>';}
   importOut.innerHTML=H;
   document.querySelectorAll("select[data-label]").forEach(s=>{if(keep[s.dataset.label])s.value=keep[s.dataset.label];});}
 // ---- プロジェクト・タスク・イベント
@@ -731,13 +809,15 @@ function idNum(x){const m=String(x||"").match(/\d+/g);return m?m.map(Number):[0]
 function cmpId(a,b){const x=idNum(a),y=idNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}return 0;}
 async function loadRows(){try{if(!SPECS)SPECS=await api("/api/specs",{});const j=await api("/api/rows",{tab:TAB});ROWS=j.rows;renderRows();}
   catch(e){rowList.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';}}
+function pjName(id){const p=(ST&&ST.projects||[]).find(x=>x.id===id);return p&&p.name&&p.name!==id?id+" "+p.name:(id||"");}
 function finished(r){const t=ST?ST.today:"";if(TAB==="events")return r.status==="cancelled"||((r.end_date||r.start_date||"")<t);return r.status==="done";}
 function renderRows(){const key=SPECS[TAB].key,qq=q.value.trim().toLowerCase();
-  let rs=ROWS.filter(r=>(showAll.checked||!finished(r))&&(!qq||Object.values(r).join(" ").toLowerCase().includes(qq)));
+  let rs=ROWS.filter(r=>(showAll.checked||!finished(r))&&(!qq||(Object.values(r).join(" ")+(TAB==="tasks"?" "+pjName(r.project_id):"")).toLowerCase().includes(qq)));
   if(TAB==="events")rs.sort((a,b)=>(a.start_date||"").localeCompare(b.start_date||"")||cmpId(a.event_id,b.event_id));else rs.sort((a,b)=>cmpId(a[key],b[key]));
   let H='<div class="small">'+rs.length+' 件（全 '+ROWS.length+' 件）．行を押すと編集できます．</div><table class="grid"><tr>'+COLS[TAB].map(c=>'<th>'+c[1]+'</th>').join("")+'</tr>';
   rs.forEach(r=>{H+='<tr class="row'+(finished(r)?' dim':'')+(EDIT&&EDIT===r[key]?' sel':'')+'" data-id="'+esc(r[key])+'">'+COLS[TAB].map(c=>{let v=r[c[0]];
-      if(c[0]==="time")v=(r.start_time||r.end_time)?(r.start_time||"")+"–"+(r.end_time||""):"終日";if(c[0]==="recurrence")v=recText(v);return'<td>'+esc(v)+'</td>';}).join("")+'</tr>';});
+      if(c[0]==="time")v=(r.start_time||r.end_time)?(r.start_time||"")+"–"+(r.end_time||""):"終日";
+      if(c[0]==="project_id"&&TAB==="tasks")v=pjName(v);if(c[0]==="recurrence")v=recText(v);return'<td>'+esc(v)+'</td>';}).join("")+'</tr>';});
   rowList.innerHTML=H+'</table>';
   rowList.querySelectorAll("tr.row").forEach(tr=>tr.onclick=()=>editRow(tr.dataset.id));}
 function closeForm(){EDIT=null;rowForm.classList.remove("on");rowForm.innerHTML="";}
