@@ -3,7 +3,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="スケジュール">
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icon-180.png"><title>スケジュール演算</title><link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABb0lEQVR42mNgIADMHQMFgNgBig2IUG+ApF6AgVIANeg/FO8nQv1+JPUOQ88BqsmvFYC4H4j3g7B25J7zMAONPQrew8RxYZAamHqQXiQ5kJkKhCxPAOL/yFgr6gjMN/+NvCr+o8ujY5AamHqQXixqEnBZ7oDNQBo4AIQdsDlgPTbF6vE3/usFzQNjnbCNBB0AUgNTD9KLQ916bA74T0886oDB54Api3f8pxcA2TXqAIIOePrqw//TVx+i4BsPXuCUA4mBAEgNLrlRB5DkgE9ffoA1IuM377/glAOJgQBIDS45khzw49dvsEZk/PX7T7Dcv3eP/v+7cxQVA8VAAKQGXR/ILKpGwZ+dXf9/FouhYJAY3dLAyHDAgKeBAc8FA1IO/Pj5m+YOANmBywH3r995QnMHgOwA2YXNAQkL1x1ECQVqA5DZIDtAdmFtmgMl5oMUgFxJTYeAzAKZCbV8Pt7OCch1oCACxROV8X2cPh/RAAD1WaUq5dlVuQAAAABJRU5ErkJggg==">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="mobile.css">
+<script>/* 小さい端末（スマホ）は閲覧用の画面にする．「PC 用の画面」を選んだときは PC と同じ画面 */
+try{if((Math.min(screen.width,screen.height)<600||innerWidth<=760)&&localStorage.getItem("viewMode")!=="pc")document.documentElement.classList.add("mobile");}catch(e){}</script><title>スケジュール演算</title><link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABb0lEQVR42mNgIADMHQMFgNgBig2IUG+ApF6AgVIANeg/FO8nQv1+JPUOQ88BqsmvFYC4H4j3g7B25J7zMAONPQrew8RxYZAamHqQXiQ5kJkKhCxPAOL/yFgr6gjMN/+NvCr+o8ujY5AamHqQXixqEnBZ7oDNQBo4AIQdsDlgPTbF6vE3/usFzQNjnbCNBB0AUgNTD9KLQ916bA74T0886oDB54Api3f8pxcA2TXqAIIOePrqw//TVx+i4BsPXuCUA4mBAEgNLrlRB5DkgE9ffoA1IuM377/glAOJgQBIDS45khzw49dvsEZk/PX7T7Dcv3eP/v+7cxQVA8VAAKQGXR/ILKpGwZ+dXf9/FouhYJAY3dLAyHDAgKeBAc8FA1IO/Pj5m+YOANmBywH3r995QnMHgOwA2YXNAQkL1x1ECQVqA5DZIDtAdmFtmgMl5oMUgFxJTYeAzAKZCbV8Pt7OCch1oCACxROV8X2cPh/RAAD1WaUq5dlVuQAAAABJRU5ErkJggg==">
 <style>
 :root{--line:#d9dde3;--muted:#6b7280;--accent:#2563eb;--bg2:#f6f7f9}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
@@ -65,6 +68,13 @@ table.grid{font-size:12px}
 input,select,textarea{font-size:16px!important}
 }
 </style></head><body class="noaside">
+<div id="m">
+<div id="mTop"><button id="mPrev" aria-label="前へ">‹</button><div id="mTitle"></div><button id="mNext" aria-label="次へ">›</button><button id="mSync">同期</button></div>
+<div id="mBody"></div>
+<nav id="mNav"><button data-m="day">日</button><button data-m="week">週</button><button data-m="month">月</button><button data-m="plan">計画</button><button data-m="more">その他</button></nav>
+<div id="mSheet" hidden><div id="mSheetBox"><button class="mClose">閉じる</button><div id="mSheetIn"></div></div></div>
+</div>
+
 <header><h1>スケジュール演算</h1>
 <button class="tab on" data-p="cal">予定表</button><button class="tab" data-p="plan">計画</button>
 <button class="tab" data-p="data">プロジェクト・タスク・イベント</button>
@@ -159,7 +169,7 @@ async function runPlan(){runBtn.disabled=recalcBtn.disabled=true;status("計算�
   try{const j=await api("/api/plan",{date:date.value,capacity:cap.value,mood:mood.value,days:days.value});
     plan.innerHTML=j.html;calFrame.srcdoc=await WEB.calendarHtml();
     planMsg.innerHTML='<div class="msg ok">計算しました'+(j.synced?'（シートから '+j.synced+' 行を作業ログに追記）':'')+'</div>';
-    await loadState();}
+    await loadState();window.dispatchEvent(new Event("schedule-plan"));}
   catch(e){planMsg.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';toggleAside(true);}
   runBtn.disabled=recalcBtn.disabled=false;status("");}
 // ---- toggl
@@ -292,4 +302,5 @@ pcDrop.ondrop=e=>{e.preventDefault();pcDrop.classList.remove("over");WEB.pcImpor
 pcFile.onchange=()=>{WEB.pcImport(pcFile.files);pcFile.value="";};
 (async()=>{try{await WEB.ready;}catch(e){return;}await loadState();if(ST&&ST.source)await runPlan();else{show("data");pcBox.open=true;toggleAside(true);}
   if(ST&&(ST.error||ST.notice))toggleAside(true);})();
-</script></body></html>
+</script><script src="mobile.js"></script>
+</body></html>

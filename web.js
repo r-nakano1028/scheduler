@@ -106,6 +106,7 @@
   }
 
   async function calendarHtml() { await READY; await paint(); return W.calendar(); }
+  async function mobileData() { await READY; await paint(); return JSON.parse(W.mobile()); }
 
   // ---------------------------------------------------------------- Google ログイン（リダイレクト方式）
   function redirectUri() { return location.origin + location.pathname.replace(/index\.html$/, ""); }
@@ -328,9 +329,12 @@
       init: "準備中", busy: "同期中…", ok: n ? "未同期 " + n : "同期済み", offline: n ? "オフライン・未同期 " + n : "オフライン",
       login: "ログイン", error: "同期エラー",
     }[SYNC.kind] || "同期";
+    const warn = SYNC.kind === "error" || SYNC.kind === "login" || (n > 0 && SYNC.kind !== "busy");
     b.textContent = label;
-    b.classList.toggle("warn", SYNC.kind === "error" || SYNC.kind === "login" || (n > 0 && SYNC.kind !== "busy"));
-    if (!box) return;
+    b.classList.toggle("warn", warn);
+    const mb = document.getElementById("mSync");   // iPhone 用の画面
+    if (mb) { mb.textContent = label; mb.classList.toggle("warn", warn); }
+    const mbox = document.getElementById("mSyncInfo");
     let H = "";
     if (STATE.account) H += "<div>" + esc(STATE.account.email) + "</div>";
     H += "<div>最後に同期：" + esc(fmtTime(STATE.lastSync)) + "</div>";
@@ -338,9 +342,12 @@
     if (SYNC.kind === "offline") H += '<div class="msg warn">オフラインです．入力は端末に保存し，つながったら同期します．</div>';
     if (SYNC.kind === "login") H += '<div class="msg warn">同期するには Google にログインしてください．</div>';
     if (SYNC.kind === "error") H += '<div class="msg err">' + esc(SYNC.msg) + "</div>";
-    box.innerHTML = H;
-    const lb = document.getElementById("loginBtn");
-    if (lb) lb.style.display = auth.token() ? "none" : "";
+    if (box) box.innerHTML = H;
+    if (mbox) mbox.innerHTML = H;
+    for (const id of ["loginBtn", "mLogin"]) {
+      const lb = document.getElementById(id);
+      if (lb) lb.style.display = auth.token() ? "none" : "";
+    }
   }
 
   function note(t) {
@@ -413,7 +420,7 @@
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 
-  window.WEB = { api: api, calendarHtml: calendarHtml, ready: READY, sync: sync, login: () => auth.login(false),
+  window.WEB = { api: api, calendarHtml: calendarHtml, mobileData: mobileData, ready: READY, sync: sync, login: () => auth.login(false),
     pcImport: pcImport, updateBadge: updateBadge };
   boot();
 })();

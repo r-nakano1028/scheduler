@@ -52,6 +52,19 @@ class WebApp(G.App):
 
 app = None
 
+# 予定表のデータ（calendar_data の結果）を iPhone 用の画面でも使えるように残しておく
+LAST = {"cal": None}
+_calendar_data = A.calendar_data
+
+
+def _keep_calendar_data(pl, settings):
+    d = _calendar_data(pl, settings)
+    LAST["cal"] = d
+    return d
+
+
+A.calendar_data = _keep_calendar_data
+
 
 def init(user_settings_json="{}"):
     global app
@@ -190,6 +203,18 @@ def _dispatch(path, body, raw, filename):
     if path == "/api/ping":
         return {"ok": True}
     raise ValueError(f"{path} は Web 版では使えません．")
+
+
+def mobile():
+    """iPhone 用の画面に出す内容（予定表のデータと計画の文章）を JSON 文字列で返す．"""
+    try:
+        if not app.state().get("source"):
+            return json.dumps({"empty": True})
+        if app.last_calendar is None or LAST["cal"] is None:
+            app.plan(None, None, None, None)
+        return json.dumps({"cal": LAST["cal"], "plan": G.md_to_html(app.last_plan or "")}, ensure_ascii=False)
+    except Exception as ex:  # noqa: BLE001
+        return json.dumps({"error": str(ex) or ex.__class__.__name__}, ensure_ascii=False)
 
 
 def calendar():

@@ -1,0 +1,81 @@
+/* iPhone など小さい画面用の閲覧画面（mobile.js） */
+html:not(.mobile) #m{display:none}
+#mBack{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:50;font:inherit;font-size:14px;padding:8px 14px;border-radius:20px;border:1px solid #2563eb;background:#2563eb;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+html.mobile body>header,html.mobile body>.wrap{display:none!important}
+html.mobile,html.mobile body{height:100%;overflow:hidden;-webkit-text-size-adjust:100%}
+html.mobile body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;font-size:15px;background:#f6f7f9}
+#m{display:flex;flex-direction:column;height:100%;height:100dvh}
+#mTop{display:flex;align-items:center;gap:4px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:#fff;border-bottom:1px solid #d9dde3}
+#mTop button{font:inherit;border:none;background:none;padding:6px 10px;font-size:22px;line-height:1;color:#2563eb}
+#mTitle{flex:1;text-align:center;font-weight:600;font-size:16px}
+#mTitle:not(.off){color:#2563eb}
+#mTop #mSync{font-size:12px;padding:4px 8px;border:1px solid #d9dde3;border-radius:12px;color:#1f2937;white-space:nowrap}
+#mTop #mSync.warn{border-color:#f59e0b;background:#fffbeb}
+#mBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 20px}
+#mNav{display:flex;background:#fff;border-top:1px solid #d9dde3;padding-bottom:env(safe-area-inset-bottom)}
+#mNav button{flex:1;font:inherit;font-size:13px;border:none;background:none;padding:10px 0 9px;color:#6b7280}
+#mNav button.on{color:#2563eb;font-weight:600}
+#mBody h3{font-size:13px;color:#6b7280;margin:16px 2px 6px;font-weight:600}
+.mMuted{color:#6b7280;font-size:13px}.mCenter{text-align:center;margin-top:40px}
+.mEmpty{background:#fff;border-radius:10px;padding:16px;margin-top:20px}
+.mHead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#374151}
+.mSeg{display:inline-flex;border:1px solid #d9dde3;border-radius:8px;overflow:hidden}
+.mSeg button{font:inherit;font-size:12px;border:none;background:#fff;padding:5px 10px}
+.mSeg button.on{background:#2563eb;color:#fff}
+.mChips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.mChip{font-size:13px;padding:3px 8px;border-radius:6px}
+.mList,.mAlloc{background:#fff;border-radius:10px;overflow:hidden}
+.mEv{display:flex;gap:10px;padding:9px 10px;border-bottom:1px solid #eef0f3;border-left:5px solid rgba(0,0,0,.18)}
+.mEv:last-child{border-bottom:none}
+.mTime{width:44px;font-size:13px;font-variant-numeric:tabular-nums;color:#374151}
+.mTime small,.mGev small,.mEv small{display:block;font-size:11px;opacity:.75}
+.mGrow{flex:1;min-width:0}
+.mRow{display:flex;gap:8px;padding:8px 10px;border-bottom:1px solid #eef0f3;align-items:flex-start}
+.mRow:last-child{border-bottom:none}
+.mPj{font-size:11px;color:#2563eb;font-weight:600}
+.mHours{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.mTotal{background:#f9fafb;color:#374151}
+.mGridBox{height:58vh;overflow-y:auto;background:#fff;border-radius:10px;-webkit-overflow-scrolling:touch}
+.mGridIn{position:relative;height:1152px}
+.mHl{height:48px;border-top:1px solid #eef0f3;position:relative}
+.mHl span{position:absolute;left:4px;top:-8px;font-size:11px;color:#9ca3af;background:#fff;padding:0 2px}
+.mGev{position:absolute;border-radius:6px;padding:2px 5px;font-size:12px;overflow:hidden;border-left:4px solid rgba(0,0,0,.2)}
+.mNow{position:absolute;left:40px;right:0;border-top:2px solid #dc2626;z-index:2}
+.mCard{background:#fff;border-radius:10px;padding:9px 11px;margin-bottom:8px}
+.mCard.today{box-shadow:inset 0 0 0 2px #2563eb}
+.mCardH{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:14px}
+.mCardH span{font-size:12px;color:#6b7280}
+.mLine{font-size:13px;padding:2px 0;display:flex;align-items:center;gap:6px}
+.mT{color:#6b7280;font-variant-numeric:tabular-nums;min-width:34px;font-size:12px}
+.mDot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.mTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.mTag{font-size:11px;background:#eff6ff;color:#1d4ed8;padding:2px 6px;border-radius:5px}
+.mLink{color:#2563eb;justify-content:flex-end;margin-top:4px}
+.mMonth{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#fff;border-radius:10px;overflow:hidden;margin-bottom:10px}
+.mMh{text-align:center;font-size:11px;color:#6b7280;padding:5px 0;border-bottom:1px solid #eef0f3}
+.mMc{min-height:58px;padding:3px;border-bottom:1px solid #f1f2f4;border-right:1px solid #f1f2f4;text-align:center}
+.mMc.other{color:#c0c4cc}.mMc.today .mDn{background:#2563eb;color:#fff;border-radius:50%}
+.mMc.sel{background:#eff6ff}
+.mDn{display:inline-block;min-width:22px;line-height:22px;font-size:13px}
+.mDots{display:flex;gap:2px;justify-content:center;margin-top:2px;min-height:8px}
+.mDots .mDot{width:6px;height:6px}
+.mCap{font-size:10px;color:#6b7280}
+.mPlan{background:#fff;border-radius:10px;padding:4px 12px 12px;font-size:14px;overflow-x:auto}
+.mPlan h1{font-size:17px}.mPlan h2{font-size:15px;margin-top:16px;border-bottom:1px solid #eef0f3;padding-bottom:3px}
+.mPlan ul{padding-left:18px}.mPlan table{font-size:12px}
+.mMore{background:#fff;border-radius:10px;padding:2px 12px 14px}
+.mBtn{font:inherit;font-size:14px;padding:8px 14px;border:1px solid #d9dde3;border-radius:8px;background:#fff;margin-top:6px}
+.mBtn.primary{background:#2563eb;color:#fff;border-color:#2563eb}
+#mSheet{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:20;display:flex;align-items:flex-end}
+#mSheet[hidden]{display:none}
+#mSheetBox{background:#fff;width:100%;max-height:70%;overflow:auto;border-radius:14px 14px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));font-size:14px}
+#mSheetBox h3{margin:0 0 4px;font-size:16px}
+#mSheetBox div{margin:3px 0}
+.mClose{float:right;font:inherit;border:none;background:#f1f2f4;border-radius:14px;padding:4px 10px}
+.mNotes{white-space:pre-wrap;color:#4b5563;background:#f9fafb;padding:8px;border-radius:8px}
+/* 予定の種類の色（予定表と同じ） */
+.t-lecture{background:#dbeafe}.t-meeting{background:#fde68a}.t-holiday{background:#fecaca}
+.t-capacity_override{background:#e5e7eb}.t-trip,.t-travel{background:#d1fae5}.t-other{background:#ede9fe}
+.t-default{background:#fce7f3}.noaff{opacity:.6}
+.mDot.t-lecture{background:#60a5fa}.mDot.t-meeting{background:#f59e0b}.mDot.t-holiday{background:#f87171}
+.mDot.t-capacity_override{background:#9ca3af}.mDot.t-trip,.mDot.t-travel{background:#34d399}.mDot.t-other{background:#a78bfa}.mDot.t-default{background:#f472b6}
