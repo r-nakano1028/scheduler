@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="スケジュール">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icon-180.png"><title>スケジュール演算</title><link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABb0lEQVR42mNgIADMHQMFgNgBig2IUG+ApF6AgVIANeg/FO8nQv1+JPUOQ88BqsmvFYC4H4j3g7B25J7zMAONPQrew8RxYZAamHqQXiQ5kJkKhCxPAOL/yFgr6gjMN/+NvCr+o8ujY5AamHqQXixqEnBZ7oDNQBo4AIQdsDlgPTbF6vE3/usFzQNjnbCNBB0AUgNTD9KLQ916bA74T0886oDB54Api3f8pxcA2TXqAIIOePrqw//TVx+i4BsPXuCUA4mBAEgNLrlRB5DkgE9ffoA1IuM377/glAOJgQBIDS45khzw49dvsEZk/PX7T7Dcv3eP/v+7cxQVA8VAAKQGXR/ILKpGwZ+dXf9/FouhYJAY3dLAyHDAgKeBAc8FA1IO/Pj5m+YOANmBywH3r995QnMHgOwA2YXNAQkL1x1ECQVqA5DZIDtAdmFtmgMl5oMUgFxJTYeAzAKZCbV8Pt7OCch1oCACxROV8X2cPh/RAAD1WaUq5dlVuQAAAABJRU5ErkJggg==">
+<style>
+:root{--line:#d9dde3;--muted:#6b7280;--accent:#2563eb;--bg2:#f6f7f9}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font-family:"Yu Gothic UI","Meiryo",system-ui,sans-serif;color:#1f2937;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0 14px 0 0}
+.tab{border:none;background:none;padding:8px 14px;font:inherit;cursor:pointer;border-bottom:3px solid transparent}
+.tab.on{border-bottom-color:var(--accent);color:var(--accent);font-weight:600}
+#status{margin-left:auto;font-size:12px;color:var(--muted)}
+.wrap{flex:1;display:flex;min-height:0}
+aside{width:290px;border-right:1px solid var(--line);padding:12px;overflow:auto;background:var(--bg2);font-size:13px}
+aside h2{font-size:14px;margin:14px 0 6px}aside h2:first-child{margin-top:0}
+label{display:block;margin:8px 0 2px;color:var(--muted);font-size:12px}
+input[type=text],input[type=date],input[type=number],select{width:100%;padding:5px 6px;border:1px solid var(--line);border-radius:5px;font:inherit;background:#fff}
+button.btn{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;margin-top:8px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+.small{font-size:12px;color:var(--muted);word-break:break-all}
+main{flex:1;min-width:0;position:relative}
+.pane{position:absolute;inset:0;overflow:auto;padding:14px 18px;display:none}
+.pane.on{display:block}
+#pane-cal{padding:0}#pane-cal iframe{border:0;width:100%;height:100%}
+table.md,table.grid{border-collapse:collapse;font-size:13px;margin:6px 0}
+table.md td,table.md th,table.grid td,table.grid th{border:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top}
+table.md th,table.grid th{background:var(--bg2)}
+#plan h1{font-size:18px}#plan h2{font-size:15px;margin-top:18px;border-bottom:1px solid var(--line);padding-bottom:3px}
+#plan ul{margin:4px 0;padding-left:20px}#plan li{margin:2px 0}.note{background:#fff7ed;padding:6px;border-radius:5px}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:18px;text-align:center;color:var(--muted);background:#fff;cursor:pointer}
+.drop.over{border-color:var(--accent);background:#eff6ff}
+.msg{padding:8px 10px;border-radius:6px;margin:8px 0;font-size:13px}
+.err{background:#fee2e2}.ok{background:#dcfce7}.warn{background:#fef3c7}
+ul.plain{padding-left:18px;margin:4px 0}
+header .quit{margin:0 0 0 10px;padding:4px 12px}
+header .hbtn{margin:0 0 0 6px;padding:4px 12px}header .hbtn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+body.noaside aside{display:none}
+.split{display:flex;gap:16px;align-items:flex-start}
+.split .list{flex:1;min-width:0}
+.split .form{width:390px;flex:none;position:sticky;top:0;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:none}
+.split .form.on{display:block}
+.form textarea{width:100%;min-height:60px;padding:5px 6px;border:1px solid var(--line);border-radius:5px;font:inherit}
+.form input[type=time]{padding:5px 6px;border:1px solid var(--line);border-radius:5px;font:inherit}
+.sub{border:1px solid var(--line);background:#fff;padding:5px 12px;border-radius:6px;font:inherit;cursor:pointer}
+.sub.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+table.grid tr.row{cursor:pointer}table.grid tr.row:hover td{background:#eff6ff}table.grid tr.sel td{background:#dbeafe}
+tr.dim td{color:var(--muted)}
+.days label{display:inline-block;margin:4px 8px 0 0;color:inherit}
+details{margin:4px 0}summary{cursor:pointer}
+.req{color:#dc2626}
+#syncBtn.warn{border-color:#f59e0b;background:#fffbeb}
+@media (max-width:760px){
+header{flex-wrap:wrap;padding:6px 8px;gap:2px}header h1{display:none}
+.tab{padding:6px 7px;font-size:13px}#status{order:10;width:100%;margin:0}
+header .hbtn{padding:4px 8px;margin-left:4px}
+.wrap{position:relative}
+aside{position:absolute;z-index:5;left:0;top:0;bottom:0;width:88%;max-width:330px;box-shadow:2px 0 12px rgba(0,0,0,.25)}
+.split{flex-direction:column}.split .form{width:100%;position:static}
+.pane{padding:10px}#q{width:100%!important;margin:6px 0 0!important}
+table.grid{font-size:12px}
+input,select,textarea{font-size:16px!important}
+}
+</style></head><body class="noaside">
+<header><h1>スケジュール演算</h1>
+<button class="tab on" data-p="cal">予定表</button><button class="tab" data-p="plan">計画</button>
+<button class="tab" data-p="data">プロジェクト・タスク・イベント</button>
+<button class="tab" data-p="import">Toggl 取り込み</button><button class="tab" data-p="log">作業ログ</button>
+<span id="status"></span><button class="btn hbtn" id="recalcBtn" onclick="runPlan()" title="今の条件で計算し直す">再計算</button><button class="btn hbtn" id="asideBtn" onclick="toggleAside()" title="同期と計算の条件の欄を開閉する">設定</button><button class="btn hbtn" id="syncBtn" onclick="WEB.sync(true)" title="Google Drive と同期する">同期</button></header>
+<div class="wrap">
+<aside>
+  <h2>Google Drive との同期</h2>
+  <div id="syncInfo" class="small"></div>
+  <button class="btn primary" id="loginBtn" onclick="WEB.login()">Google にログイン</button>
+  <button class="btn" onclick="WEB.sync(true)">今すぐ同期</button>
+  <div id="syncNote"></div>
+  <h2>データ</h2>
+  <div id="inputInfo" class="small">読み込み中…</div>
+  <h2>計算の条件</h2>
+  <label>計画日</label><input type="date" id="date">
+  <label>今日の稼働時間（空欄＝予定から自動）</label><input type="number" id="cap" step="0.25" min="0">
+  <label>気分・体調</label><select id="mood"><option value="">普通</option><option value="low">低調（x0.75）</option></select>
+  <label>計算期間（日）</label><input type="number" id="days" value="28" min="1" max="120">
+  <button class="btn primary" id="runBtn" onclick="runPlan()">計算する</button>
+  <div id="planMsg"></div>
+  <h2>作業ログ</h2>
+  <div id="logInfo" class="small"></div>
+</aside>
+<main>
+  <div class="pane on" id="pane-cal"><iframe id="calFrame"></iframe></div>
+  <div class="pane" id="pane-plan"><div id="plan"><p class="small">計算すると結果がここに出ます（右上の「再計算」）．</p></div></div>
+  <div class="pane" id="pane-data">
+    <details id="sheetBox"><summary><b>管理シート（xlsx）を読み込む</b></summary>
+      <div class="small" style="margin:6px 0">今の管理シートと同じ形式の xlsx を選ぶと，ID で突き合わせて増えた行・変わった行を示します．確かめてから反映します．xlsx 自体は変更しません．</div>
+      <div class="drop" id="sheetDrop">ここに xlsx をドラッグ＆ドロップ，またはクリックして選ぶ</div>
+      <input type="file" id="sheetFile" accept=".xlsx" style="display:none">
+      <div id="sheetOut"></div>
+    </details>
+    <details id="pcBox"><summary><b>PC 版のデータ（CSV）を読み込む</b></summary>
+      <div class="small" style="margin:6px 0">PC 版のデータフォルダにある projects.csv・tasks.csv・events.csv・daily_reviews.csv・work_log.csv（と settings.json）をまとめて選びます．選んだ表は今のデータと置き換わります．</div>
+      <div class="drop" id="pcDrop">ここにファイルをドラッグ＆ドロップ，またはクリックして選ぶ（複数可）</div>
+      <input type="file" id="pcFile" accept=".csv,.json,text/csv,application/json" multiple style="display:none">
+      <div id="pcOut"></div>
+    </details>
+    <div style="margin:10px 0 8px">
+      <button class="sub on" data-t="events">イベント</button> <button class="sub" data-t="tasks">タスク</button> <button class="sub" data-t="projects">プロジェクト</button>
+      <button class="btn primary" style="margin:0 0 0 14px" onclick="editRow(null)">新しく追加</button>
+      <input type="text" id="q" placeholder="絞り込み（名前・ID・メモ）" style="width:220px;margin-left:10px">
+      <label style="display:inline;margin-left:8px"><input type="checkbox" id="showAll"> 終わったものも表示</label>
+    </div>
+    <div class="split"><div class="list" id="rowList"></div><div class="form" id="rowForm"></div></div>
+  </div>
+  <div class="pane" id="pane-import">
+    <h2 style="margin-top:0">Toggl の CSV を取り込む</h2>
+    <div class="drop" id="drop">ここに CSV をドラッグ＆ドロップ，またはクリックして選ぶ（複数可）</div>
+    <input type="file" id="csvFile" accept=".csv" multiple style="display:none">
+    <div id="fileList" class="small" style="margin-top:6px"></div>
+    <label>作業日（CSV に日付がないときに使う）</label><input type="date" id="logDate" style="width:200px">
+    <div><button class="btn" id="prevBtn" onclick="toggl(false)" disabled>内容を確認</button>
+    <button class="btn primary" id="commitBtn" onclick="toggl(true)" disabled>作業ログに追記</button></div>
+    <div id="importOut"></div>
+  </div>
+  <div class="pane" id="pane-log"><div id="logOut"></div></div>
+</main></div>
+<script src="config.js"></script><script src="sync.js"></script><script src="web.js"></script>
+<script>
+const T="";let ST=null,FILES=[],NOTICE="";
+function api(path,body,raw,headers){return WEB.api(path,body,raw,headers);}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function show(p){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.p===p));
+  document.querySelectorAll(".pane").forEach(x=>x.classList.toggle("on",x.id==="pane-"+p));if(p==="log")loadLog();if(p==="data")loadRows();}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>show(b.dataset.p));
+function status(t){document.getElementById("status").textContent=t;}
+async function loadState(){
+  try{ST=await api("/api/state");}catch(e){inputInfo.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';return;}
+  let H='';
+  if(ST.source_kind==="store")H+='<div>プロジェクト '+(ST.counts.projects||0)+'・タスク '+(ST.counts.tasks||0)+'・イベント '+(ST.counts.events||0)+' 件</div>';
+  else if(ST.source_kind==="xlsx")H+='<div class="msg warn">'+esc(ST.source)+' を直接読んでいます．「プロジェクト・タスク・イベント」タブで読み込むと，入力欄で編集できます．</div>';
+  else H+='<div class="msg warn">データがまだありません．ほかの端末で同期済みなら，Google にログインすると読み込まれます．はじめてなら「プロジェクト・タスク・イベント」タブで PC 版のデータ（CSV）か管理シートの xlsx を読み込んでください．</div>';
+  if(ST.notice)NOTICE=ST.notice;if(NOTICE)H+='<div class="msg ok">'+esc(NOTICE)+'</div>';
+  inputInfo.innerHTML=H;
+  if(ST.error)inputInfo.innerHTML+='<div class="msg err">'+esc(ST.error)+'</div>';
+  logInfo.innerHTML=ST.log_rows+' 行'+(ST.log_last_date?'，最新 '+ST.log_last_date:'');
+  if(!date.value)date.value=ST.today;}
+async function pickFolder(){status("フォルダを選んでいます…");
+  try{const j=await api("/api/folder/pick",{});if(j.path)await setFolder(j.path);}catch(e){folderMsg.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';}
+  status("");}
+async function setFolder(p){folderMsg.innerHTML="";
+  try{const j=await api("/api/folder/set",{path:p});
+    folderMsg.innerHTML='<div class="msg ok">データフォルダを変えました'+(j.copied.length?'（前のフォルダから '+esc(j.copied.join("，"))+' をコピー）':'')+'</div>';
+    await loadState();if(ST.source)await runPlan();if(document.getElementById("pane-data").classList.contains("on"))loadRows();}
+  catch(e){folderMsg.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';}}
+function toggleAside(open){if(open===undefined)open=document.body.classList.contains("noaside");
+  document.body.classList.toggle("noaside",!open);asideBtn.classList.toggle("on",open);}
+async function runPlan(){runBtn.disabled=recalcBtn.disabled=true;status("計算中…");planMsg.innerHTML="";
+  try{const j=await api("/api/plan",{date:date.value,capacity:cap.value,mood:mood.value,days:days.value});
+    plan.innerHTML=j.html;calFrame.srcdoc=await WEB.calendarHtml();
+    planMsg.innerHTML='<div class="msg ok">計算しました'+(j.synced?'（シートから '+j.synced+' 行を作業ログに追記）':'')+'</div>';
+    await loadState();}
+  catch(e){planMsg.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';toggleAside(true);}
+  runBtn.disabled=recalcBtn.disabled=false;status("");}
+// ---- toggl
+drop.onclick=()=>csvFile.click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add("over");};
+drop.ondragleave=()=>drop.classList.remove("over");
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");addFiles(e.dataTransfer.files);};
+csvFile.onchange=()=>addFiles(csvFile.files);
+async function addFiles(list){FILES=[];for(const f of list){FILES.push({name:f.name,content:await f.text()});}
+  fileList.textContent=FILES.map(f=>f.name).join("，");prevBtn.disabled=commitBtn.disabled=!FILES.length;importOut.innerHTML="";
+  if(FILES.length)toggl(false);}
+function answers(){const a={};document.querySelectorAll("select[data-label]").forEach(s=>{if(s.value)a[s.dataset.label]=s.value;});return a;}
+function options(){let o='<option value="">記録しない</option>';
+  (ST?ST.projects:[]).filter(p=>p.status!=="done").forEach(p=>{o+='<option value="'+esc(p.id)+'">'+esc(p.id+" "+p.name)+'</option>';
+    (ST.tasks||[]).filter(t=>t.pid===p.id).forEach(t=>o+='<option value="'+esc(t.id)+'">　'+esc(t.id+" "+t.name)+'</option>');});
+  return o;}
+async function toggl(commit){prevBtn.disabled=commitBtn.disabled=true;status(commit?"追記中…":"確認中…");
+  const keep=answers();
+  try{const j=await api(commit?"/api/toggl/commit":"/api/toggl/preview",{files:FILES,log_date:logDate.value,answers:keep});
+    if(j.need_date){importOut.innerHTML='<div class="msg warn">'+esc(j.need_date)+' には日付がありません．作業日を入れて「内容を確認」を押してください．</div>';logDate.focus();}
+    else renderImport(j,commit,keep);
+    if(commit&&!j.need_date){FILES=[];fileList.textContent="";await loadState();await runPlan();}
+  }catch(e){importOut.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';}
+  prevBtn.disabled=commitBtn.disabled=!FILES.length;status("");}
+function renderImport(j,commit,keep){let H="";
+  if(commit)H+='<div class="msg ok">作業ログに '+j.rows.length+' 行を追記し，予定表と計画に反映しました．</div>';
+  H+='<h3>'+(commit?'追記した行':'追記する行')+'（'+j.rows.length+'件）</h3>';
+  if(j.rows.length){H+='<table class="grid"><tr><th>log_id</th><th>日付</th><th>project</th><th>Task</th><th>時間</th><th>Toggl</th></tr>';
+    j.rows.forEach(r=>H+='<tr><td>'+esc(r.log_id)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.project_id)+'</td><td>'+esc(r.task_id)+'</td><td>'+esc(r.hms)+'</td><td>'+esc(r.toggl)+'</td></tr>');H+='</table>';}
+  if(j.ask.length&&!commit){H+='<h3>記録先を選んでください</h3><table class="grid">';
+    j.ask.forEach(l=>H+='<tr><td>'+esc(l)+'</td><td><select data-label="'+esc(l)+'">'+options()+'</select></td></tr>');
+    H+='</table><div class="small">選んだら「内容を確認」で反映を確かめ，「作業ログに追記」を押します．選んだ記録先は作業ログに残り，次回から自動で使われます．</div>';}
+  if(j.unmapped.length)H+='<h3>記録しない行</h3><ul class="plain">'+j.unmapped.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
+  if(j.conflicts.length)H+='<h3>確認が必要な行（記録しない）</h3><ul class="plain">'+j.conflicts.map(x=>'<li>'+esc(x)+'：同じファイルの同じ作業が時間違いで記録済み</li>').join("")+'</ul>';
+  if(j.skipped.length)H+='<h3>取り込まない行</h3><ul class="plain">'+j.skipped.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>';
+  j.warnings.forEach(w=>H+='<div class="msg warn">'+esc(w)+'</div>');
+  importOut.innerHTML=H;
+  document.querySelectorAll("select[data-label]").forEach(s=>{if(keep[s.dataset.label])s.value=keep[s.dataset.label];});}
+// ---- プロジェクト・タスク・イベント
+let SPECS=null,TAB="events",ROWS=[],EDIT=null,PENDING=null;
+document.querySelectorAll(".sub").forEach(b=>b.onclick=()=>{TAB=b.dataset.t;document.querySelectorAll(".sub").forEach(x=>x.classList.toggle("on",x===b));closeForm();loadRows();});
+q.oninput=renderRows;showAll.onchange=renderRows;
+const COLS={events:[["event_id","ID"],["event_name","名前"],["event_type","種類"],["start_date","開始日"],["end_date","終了日"],["time","時刻"],["recurrence","繰り返し"],["status","状態"]],
+  tasks:[["task_id","ID"],["project_id","プロジェクト"],["task_name","名前"],["status","状態"],["task_type","種類"],["deadline","期限"],["remaining_hours","残り(h)"]],
+  projects:[["project_id","ID"],["project_name","名前"],["status","状態"],["importance","重要度"],["next_milestone","次の区切り"]]};
+const WD=[["MO","月"],["TU","火"],["WE","水"],["TH","木"],["FR","金"],["SA","土"],["SU","日"]];
+function recText(v){if(!v)return"";const m=/BYDAY=([A-Z,]+)/.exec(v.toUpperCase());const iv=/INTERVAL=(\d+)/.exec(v.toUpperCase());
+  const d=m?m[1].split(",").map(x=>(WD.find(w=>w[0]===x)||[x,x])[1]).join(""):"";return(iv&&iv[1]!=="1"?iv[1]+"週ごと":"毎週")+(d?" "+d:"");}
+function idNum(x){const m=String(x||"").match(/\d+/g);return m?m.map(Number):[0];}
+function cmpId(a,b){const x=idNum(a),y=idNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d;}return 0;}
+async function loadRows(){try{if(!SPECS)SPECS=await api("/api/specs",{});const j=await api("/api/rows",{tab:TAB});ROWS=j.rows;renderRows();}
+  catch(e){rowList.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';}}
+function finished(r){const t=ST?ST.today:"";if(TAB==="events")return r.status==="cancelled"||((r.end_date||r.start_date||"")<t);return r.status==="done";}
+function renderRows(){const key=SPECS[TAB].key,qq=q.value.trim().toLowerCase();
+  let rs=ROWS.filter(r=>(showAll.checked||!finished(r))&&(!qq||Object.values(r).join(" ").toLowerCase().includes(qq)));
+  if(TAB==="events")rs.sort((a,b)=>(a.start_date||"").localeCompare(b.start_date||"")||cmpId(a.event_id,b.event_id));else rs.sort((a,b)=>cmpId(a[key],b[key]));
+  let H='<div class="small">'+rs.length+' 件（全 '+ROWS.length+' 件）．行を押すと編集できます．</div><table class="grid"><tr>'+COLS[TAB].map(c=>'<th>'+c[1]+'</th>').join("")+'</tr>';
+  rs.forEach(r=>{H+='<tr class="row'+(finished(r)?' dim':'')+(EDIT&&EDIT===r[key]?' sel':'')+'" data-id="'+esc(r[key])+'">'+COLS[TAB].map(c=>{let v=r[c[0]];
+      if(c[0]==="time")v=(r.start_time||r.end_time)?(r.start_time||"")+"–"+(r.end_time||""):"終日";if(c[0]==="recurrence")v=recText(v);return'<td>'+esc(v)+'</td>';}).join("")+'</tr>';});
+  rowList.innerHTML=H+'</table>';
+  rowList.querySelectorAll("tr.row").forEach(tr=>tr.onclick=()=>editRow(tr.dataset.id));}
+function closeForm(){EDIT=null;rowForm.classList.remove("on");rowForm.innerHTML="";}
+function projOptions(cur){let o='';(ST?ST.projects:[]).slice().sort((a,b)=>(a.status==="done")-(b.status==="done")||cmpId(a.id,b.id)).forEach(p=>o+='<option value="'+esc(p.id)+'"'+(p.id===cur?' selected':'')+'>'+esc(p.id+" "+p.name)+(p.status==="done"?"（done）":"")+'</option>');return o;}
+function editRow(id){const sp=SPECS[TAB],key=sp.key;const r=id?ROWS.find(x=>x[key]===id):Object.assign({},sp.defaults);if(!r)return;EDIT=id;
+  let H='<h3 style="margin:0 0 6px">'+(id?esc(id)+' を編集':'新しい'+sp.label)+'</h3>';
+  sp.fields.forEach(f=>{const v=r[f.name]||"",n='f_'+f.name,lab='<label>'+esc(f.label)+(f.required?' <span class="req">*</span>':'')+'</label>';
+    if(f.type==="id"){H+='<label>'+esc(f.label)+'</label><div class="small">'+(id?esc(v):'保存すると自動で付きます')+'</div>';return;}
+    if(f.type==="textarea")H+=lab+'<textarea id="'+n+'">'+esc(v)+'</textarea>';
+    else if(f.type==="select")H+=lab+'<select id="'+n+'">'+f.options.map(o=>'<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>').join("")+(f.options.includes(v)?'':'<option selected>'+esc(v)+'</option>')+'</select>';
+    else if(f.type==="choice"){const opts=f.options.slice();if(v&&!opts.includes(v))opts.push(v);
+      H+=lab+'<select id="'+n+'" onchange="choiceChange(this)">'+opts.map(o=>'<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>').join("")+
+        '<option value="__new__">＋ 新しい種類を追加…</option></select><input type="text" id="'+n+'_new" placeholder="新しい種類の名前" style="display:none;margin-top:4px">';}
+    else if(f.type==="project")H+=lab+'<select id="'+n+'">'+(v?'':'<option value="">選んでください</option>')+projOptions(v)+'</select>';
+    else if(f.type==="bool")H+=lab+'<select id="'+n+'"><option value="true"'+(v!=="false"?' selected':'')+'>する</option><option value="false"'+(v==="false"?' selected':'')+'>しない</option></select>';
+    else if(f.type==="recurrence"){const U=v.toUpperCase(),iv=(/INTERVAL=(\d+)/.exec(U)||[0,"1"])[1],days=((/BYDAY=([A-Z,]+)/.exec(U)||[0,""])[1]).split(",");
+      H+=lab+'<select id="rec_kind"><option value="">なし</option><option value="1"'+(v&&iv==="1"?' selected':'')+'>毎週</option><option value="2"'+(v&&iv==="2"?' selected':'')+'>2週ごと</option></select><div class="days">'+WD.map(w=>'<label><input type="checkbox" class="rec_day" value="'+w[0]+'"'+(days.includes(w[0])?' checked':'')+'>'+w[1]+'</label>').join("")+'</div><div class="small">曜日を選ばなければ開始日の曜日．終了日まで繰り返します．</div>';}
+    else H+=lab+'<input type="'+(f.type==="number"?"number":f.type==="date"?"date":f.type==="time"?"time":"text")+'"'+(f.type==="number"?' step="0.25" min="0"':'')+' id="'+n+'" value="'+esc(v)+'">';});
+  H+='<div id="formMsg"></div><button class="btn primary" onclick="saveRow()">保存</button> <button class="btn" onclick="closeForm();renderRows()">閉じる</button>'+(id?' <button class="btn" style="float:right;color:#b91c1c" onclick="deleteRow()">削除</button>':'');
+  rowForm.innerHTML=H;rowForm.classList.add("on");renderRows();}
+function formValues(){const row={};SPECS[TAB].fields.forEach(f=>{if(f.type==="id")return;
+    if(f.type==="recurrence"){const k=document.getElementById("rec_kind").value;const d=[...document.querySelectorAll(".rec_day:checked")].map(x=>x.value);
+      row[f.name]=k?"FREQ=WEEKLY"+(k!=="1"?";INTERVAL="+k:"")+(d.length?";BYDAY="+d.join(","):""):"";return;}
+    const el=document.getElementById("f_"+f.name);if(!el)return;
+    if(f.type==="choice"&&el.value==="__new__"){row[f.name]=document.getElementById("f_"+f.name+"_new").value.trim();return;}
+    row[f.name]=el.value;});return row;}
+function choiceChange(sel){const t=document.getElementById(sel.id+"_new");t.style.display=sel.value==="__new__"?"block":"none";if(sel.value==="__new__")t.focus();}
+async function saveRow(){formMsg.innerHTML="";
+  try{const j=await api("/api/row/save",{tab:TAB,row:formValues(),original_id:EDIT});const key=SPECS[TAB].key;
+    SPECS=null;await loadState();await loadRows();editRow(j.row[key]);await runPlan();formMsg.innerHTML='<div class="msg ok">保存し，予定表と計画に反映しました．</div>';}
+  catch(e){formMsg.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';}}
+async function deleteRow(){if(!confirm(EDIT+" を削除します．よろしいですか？"))return;
+  try{await api("/api/row/delete",{tab:TAB,id:EDIT});closeForm();await loadState();await loadRows();await runPlan();}
+  catch(e){formMsg.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';}}
+// ---- 管理シートの読み込み
+sheetDrop.onclick=()=>sheetFile.click();
+sheetDrop.ondragover=e=>{e.preventDefault();sheetDrop.classList.add("over");};
+sheetDrop.ondragleave=()=>sheetDrop.classList.remove("over");
+sheetDrop.ondrop=e=>{e.preventDefault();sheetDrop.classList.remove("over");if(e.dataTransfer.files[0])previewSheet(e.dataTransfer.files[0]);};
+sheetFile.onchange=()=>{if(sheetFile.files[0])previewSheet(sheetFile.files[0]);sheetFile.value="";};
+async function previewSheet(f){sheetOut.innerHTML='<div class="small">読み込み中…</div>';
+  try{const buf=await f.arrayBuffer();const j=await api("/api/sheet/preview",buf,true,{"X-Filename":unescape(encodeURIComponent(f.name))});PENDING=j;renderSheet(j);}
+  catch(e){sheetOut.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';}}
+function renderSheet(j){let H='<h3>'+esc(j.name)+'</h3>',total=0;
+  Object.keys(j.diff).forEach(t=>{const d=j.diff[t],lab=j.labels[t];total+=d.added.length+d.changed.length;
+    if(!d.added.length&&!d.changed.length&&!d.only_local.length)return;
+    H+='<details'+(j.first?'':' open')+'><summary>'+esc(lab)+'：増えた行 '+d.added.length+'，変わった行 '+d.changed.length+(d.only_local.length?'，シートにない行 '+d.only_local.length+'（そのまま残す）':'')+'</summary>';
+    if(!j.first){d.added.forEach(id=>H+='<div><label style="display:inline;color:inherit"><input type="checkbox" class="acc" data-t="'+t+'" value="'+esc(id)+'" checked> 追加：'+esc(id)+' '+esc(d.names[id]||"")+'</label></div>');
+      d.changed.forEach(c=>{H+='<div><label style="display:inline;color:inherit"><input type="checkbox" class="acc" data-t="'+t+'" value="'+esc(c.id)+'" checked> 変更：'+esc(c.id)+' '+esc(d.names[c.id]||"")+'</label><ul class="plain small">'+
+        Object.entries(c.fields).map(([k,v])=>'<li>'+esc(k)+'：'+esc(String(v[0]).slice(0,60)||"（空）")+' → '+esc(String(v[1]).slice(0,60)||"（空）")+'</li>').join("")+'</ul></div>';});}
+    H+='</details>';});
+  if(j.new_logs)H+='<div><label style="display:inline;color:inherit"><input type="checkbox" id="accLogs" checked> 作業ログに '+j.new_logs+' 行を足す（log_id が未登録のもの）</label></div>';
+  if(!total&&!j.new_logs){sheetOut.innerHTML=H+'<div class="msg ok">今のデータと同じです．反映するものはありません．</div>';return;}
+  H+='<button class="btn primary" onclick="applySheet()">反映する</button>';sheetOut.innerHTML=H;}
+async function applySheet(){let accept=null;if(!PENDING.first){accept={};document.querySelectorAll(".acc:checked").forEach(c=>(accept[c.dataset.t]=accept[c.dataset.t]||[]).push(c.value));}
+  const logs=document.getElementById("accLogs")?document.getElementById("accLogs").checked:false;
+  try{const j=await api("/api/sheet/apply",{accept:accept,logs:logs});PENDING=null;
+    sheetOut.innerHTML='<div class="msg ok">反映しました：'+Object.entries(j.applied).map(([t,n])=>esc(SPECS_LABEL[t]||t)+' '+n+' 行').join("，")+(j.logs?'，作業ログ '+j.logs+' 行':'')+'</div>';
+    SPECS=null;await loadState();await loadRows();await runPlan();}
+  catch(e){sheetOut.innerHTML+='<div class="msg err">'+esc(e.message)+'</div>';}}
+const SPECS_LABEL={projects:"プロジェクト",tasks:"タスク",events:"イベント",daily_reviews:"日次レビュー"};
+async function loadLog(){try{const j=await api("/api/log?n=80");
+  let H='<div class="small">作業ログ（全 '+j.total+' 行，新しい順に80行）</div><table class="grid"><tr><th>log_id</th><th>日付</th><th>project</th><th>Task</th><th>時間</th><th>notes</th></tr>';
+  j.rows.forEach(r=>H+='<tr><td>'+esc(r.log_id)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.project_id)+'</td><td>'+esc(r.task_id)+'</td><td>'+(parseFloat(r.actual_hours)||0).toFixed(2)+'h</td><td>'+esc(r.notes)+'</td></tr>');
+  logOut.innerHTML=H+'</table>';}catch(e){logOut.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';}}
+// ---- PC 版のデータ
+pcDrop.onclick=()=>pcFile.click();
+pcDrop.ondragover=e=>{e.preventDefault();pcDrop.classList.add("over");};
+pcDrop.ondragleave=()=>pcDrop.classList.remove("over");
+pcDrop.ondrop=e=>{e.preventDefault();pcDrop.classList.remove("over");WEB.pcImport(e.dataTransfer.files);};
+pcFile.onchange=()=>{WEB.pcImport(pcFile.files);pcFile.value="";};
+(async()=>{try{await WEB.ready;}catch(e){return;}await loadState();if(ST&&ST.source)await runPlan();else{show("data");pcBox.open=true;toggleAside(true);}
+  if(ST&&(ST.error||ST.notice))toggleAside(true);})();
+</script></body></html>
